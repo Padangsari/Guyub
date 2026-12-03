@@ -6691,9 +6691,9 @@ if (currentYear > startYear || (currentYear === startYear && currentMonth >= sta
                 .map(entry => entry.trim())
                 .filter(entry => entry && !/^(total|jumlah)\s*[:=]/i.test(entry))
                 .map(entryText => {
-                    const match = entryText.match(/^(.*?)(?:\s*(?:[:=]\s*)|\s+)(?:Rp\.?\s*)?(-?[\d.,]+)\s*(rb|ribu|k|jt|juta)?\s*$/i);
+                    const match = entryText.match(/^(.*?)(?:\s*(?:[:=]\s*)|\s+)((?:[-+]?\s*(?:Rp\.?\s*)?[\d.,]+)|(?:Rp\.?\s*[-+]?\s*[\d.,]+))\s*(rb|ribu|k|jt|juta)?\s*$/i);
                     if (!match || !match[1].trim()) return { label: entryText, rawAmount: null, unit: '' };
-                    const numberText = match[2].replace(/\./g, '').replace(',', '.');
+                    const numberText = match[2].replace(/Rp\.?/gi, '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
                     const value = Number(numberText);
                     if (!Number.isFinite(value)) return { label: entryText, rawAmount: null, unit: '' };
                     return { label: match[1].trim().replace(/[:=]\s*$/, ''), rawAmount: value, unit: (match[3] || '').toLowerCase() };
@@ -6716,6 +6716,9 @@ if (currentYear > startYear || (currentYear === startYear && currentMonth >= sta
                     Math.abs(fixedAmount + bareAmountSum * best - transactionAmount) ? scale : best, 1)
                 : 1;
             const detailTotal = fixedAmount + bareAmountSum * bareAmountScale;
+            const formatDetailAmount = amount => amount < 0
+                ? `- Rp ${formatCurrency(Math.abs(amount))}`
+                : `Rp ${formatCurrency(amount)}`;
 
             const list = document.createElement('div');
             list.className = 'space-y-1 divide-y divide-slate-100';
@@ -6726,7 +6729,7 @@ if (currentYear > startYear || (currentYear === startYear && currentMonth >= sta
                 label.className = 'break-words text-slate-700';
                 label.textContent = entryData.label;
                 const amount = document.createElement('span');
-                amount.className = 'whitespace-nowrap text-right font-medium tabular-nums text-slate-800';
+                amount.className = `whitespace-nowrap text-right font-medium tabular-nums ${entryData.rawAmount < 0 ? 'text-red-600' : 'text-slate-800'}`;
                 if (entryData.rawAmount === null) {
                     amount.textContent = '';
                 } else {
@@ -6735,7 +6738,7 @@ if (currentYear > startYear || (currentYear === startYear && currentMonth >= sta
                         : entryData.unit === 'jt' || entryData.unit === 'juta'
                             ? 1000000
                             : bareAmountScale;
-                    amount.textContent = `Rp ${formatCurrency(entryData.rawAmount * scale)}`;
+                    amount.textContent = formatDetailAmount(entryData.rawAmount * scale);
                 }
                 line.append(label, amount);
                 list.appendChild(line);
@@ -6747,8 +6750,8 @@ if (currentYear > startYear || (currentYear === startYear && currentMonth >= sta
             const totalLabel = document.createElement('span');
             totalLabel.textContent = 'Total rincian';
             const totalValue = document.createElement('span');
-            totalValue.className = 'whitespace-nowrap text-right tabular-nums';
-            totalValue.textContent = `Rp ${formatCurrency(detailTotal)}`;
+            totalValue.className = `whitespace-nowrap text-right tabular-nums ${detailTotal < 0 ? 'text-red-600' : ''}`;
+            totalValue.textContent = formatDetailAmount(detailTotal);
             totalLine.append(totalLabel, totalValue);
             detailPanel.appendChild(totalLine);
 
